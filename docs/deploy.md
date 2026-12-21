@@ -89,9 +89,22 @@ It goes into Render and Vercel as `ELKOLLEN_JWT_SECRET`.
 - [ ] Upload `fixtures/consumption/exempel_timvarden.csv` on the Upload page.
 - [ ] Light/dark and Swedish/English switches work on a phone.
 
-## Before 20 December: Snowflake trial ends
+## Since 21 December 2026: the demo runs on DuckDB
 
-The trial ends around 23 December 2026. Before then, either move to a paid Snowflake plan
-or switch the demo to DuckDB (`ELKOLLEN_WAREHOUSE=duckdb`). The code already supports
-both; **not built yet** is the DuckDB data for the container (fetching prices, ENTSO-E
-and the invented users into a DuckDB file and running dbt, at start-up or daily).
+The Snowflake trial ended and the 5-credit monthly cap ran out, so the live demo no longer
+uses Snowflake. Instead:
+
+- While Render builds the Docker image, [`deploy/build-demo-data.sh`](../deploy/build-demo-data.sh)
+  fetches the last 120 days of prices, 60 days of ENTSO-E forecasts and the invented users
+  into a DuckDB file and runs `dbt build` with all tests. A failed fetch or test fails the
+  build, and Render keeps the previous image. The data stays inside the image; no data
+  file is published.
+- The ENTSO-E token is a Render **secret file** named `entsoe_token`, used only during that
+  build step. Without it, the demo works on prices only.
+- [`.github/workflows/refresh-demo-data.yml`](../.github/workflows/refresh-demo-data.yml)
+  asks Render for a clean build once a day after 13:00, using the GitHub secret
+  `RENDER_API_KEY`.
+- The Snowflake job ([`ingest-prices.yml`](../.github/workflows/ingest-prices.yml)) is
+  switched off with the repository variable `SNOWFLAKE_INGEST_ENABLED=false`.
+
+The steps above for Snowflake still describe how the production path is set up.

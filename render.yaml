@@ -11,16 +11,10 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     envVars:
-      # Which warehouse the demo reads: snowflake now, duckdb later (see docs/deploy.md).
+      # The demo reads a DuckDB warehouse built into the image (deploy/build-demo-data.sh).
+      # For grid forecasts, add the ENTSO-E token as a Render secret file named entsoe_token.
       - key: ELKOLLEN_WAREHOUSE
-        value: snowflake
-      - key: ELKOLLEN_SF_ACCOUNT
-        sync: false
-      - key: ELKOLLEN_SF_READER_USER
-        sync: false
-      # Upload the READER private key as a Render "secret file" named reader.p8.
-      - key: ELKOLLEN_SF_READER_PRIVATE_KEY_PATH
-        value: /etc/secrets/reader.p8
+        value: duckdb
       # Shared with the web app on Vercel: the same value in both places.
       - key: ELKOLLEN_JWT_SECRET
         sync: false

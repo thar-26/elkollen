@@ -241,9 +241,13 @@ are listed in [`.env.example`](.env.example).
 
 ## Not done or not verified
 
+- **The live demo runs on DuckDB, not Snowflake.** In December the 5-credit monthly cap
+  ran out and the Snowflake trial ended, so the demo now reads a DuckDB file that Render
+  builds into the backend image with the same dbt models and tests (last 120 days of
+  prices, 60 days of ENTSO-E forecasts), rebuilt once a day. Snowflake stays the tested
+  production path; everything in steps 2 and 3 ran on it.
 - **Free plans.** A ping keeps the Render backend awake, but GitHub sometimes starts that job
-  late, so a slow first visit (about a minute) can still happen. The data is in a Snowflake
-  trial that ends in December; the demo moves to DuckDB or a paid plan before then.
+  late, so a slow first visit (about a minute) can still happen.
 - **SE4 forecast:** the gain is not proven. Wind and solar forecasts may be published after
   the prices, so the forecast test may be a little optimistic.
 - **ENTSO-E licence wording** is not verified, so no real ENTSO-E data is committed; tests

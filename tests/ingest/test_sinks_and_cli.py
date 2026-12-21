@@ -90,6 +90,46 @@ def test_sinks_refuse_unknown_tables(tmp_path):
         sink.close()
 
 
+def test_duckdb_bulk_load_round_trips_every_value_type(tmp_path):
+    """The DuckDB sink bulk-loads through CSV; awkward values must come back unchanged."""
+    from datetime import datetime
+
+    import duckdb
+
+    loaded = datetime(2026, 12, 21, 13, 45, 7)  # noqa: DTZ001 - RAW stores naive UTC
+    users = [
+        (
+            "u1",
+            'Anna, "demo"',
+            "SE3",
+            None,
+            "Gatan 1, Stockholm",
+            "active",
+            True,
+            loaded,
+            "r",
+            loaded,
+        ),
+        ("u2", None, "SE4", "7359", "Väg ö", "deleted", False, loaded, "r", loaded),
+    ]
+    reading_at = datetime(2025, 10, 26, 1, 45)  # noqa: DTZ001
+    readings = [("u1", None, reading_at, 15, -0.0125, "demo", "r", loaded)]
+    db = tmp_path / "bulk.duckdb"
+    sink = DuckDBSink(db)
+    try:
+        assert sink.write_table("raw.app_users", users) == 2
+        assert sink.write_table("raw.consumption_readings", readings) == 1
+    finally:
+        sink.close()
+
+    con = duckdb.connect(str(db), read_only=True)
+    try:
+        assert con.execute("select * from raw.app_users order by user_id").fetchall() == users
+        assert con.execute("select * from raw.consumption_readings").fetchall() == readings
+    finally:
+        con.close()
+
+
 def test_load_fixtures_cli(tmp_path, monkeypatch):
     db = tmp_path / "f.duckdb"
     monkeypatch.setenv("DUCKDB_PATH", str(db))

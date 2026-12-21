@@ -202,7 +202,8 @@ class EntsoeClient:
                 if response.status_code in (401, 403):
                     raise EntsoeError(f"token refused (HTTP {response.status_code})")
                 error = f"HTTP {response.status_code}"
-                if response.status_code not in (429, 500, 502, 503, 504):
+                # 599: a non-standard "server error" ENTSO-E sends under load (seen Dec 2026).
+                if response.status_code not in (429, 500, 502, 503, 504, 599):
                     raise EntsoeError(f"{what}: {error}")
             if attempt < self._retries:
                 time.sleep(2**attempt * 5)
