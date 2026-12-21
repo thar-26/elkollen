@@ -3,6 +3,8 @@
 .env.*
 !.env.example
 *.p8
+# Render copies secret files into the build context; they are read as build secrets only.
+entsoe_token
 *.pem
 data/
 *.duckdb

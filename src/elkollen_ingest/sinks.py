@@ -205,9 +205,31 @@ class DuckDBSink:
         self._con.execute(ENTSOE_DDL_DUCKDB)
 
     def write_table(self, table: str, rows: Sequence[tuple]) -> int:
+        """Bulk load through a temporary CSV and one COPY. DuckDB's executemany inserts
+        row by row (17 months of ENTSO-E data took about 50 minutes); COPY takes seconds."""
         if not rows:
             return 0
-        self._con.executemany(_insert_sql(table, "?"), rows)
+        if table not in RAW_TABLES:
+            raise ValueError(f"refusing to write to unknown table {table!r}")
+        import csv
+        import tempfile
+
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".csv", newline="", encoding="utf-8", delete=False
+        ) as handle:
+            writer = csv.writer(handle)
+            for row in rows:
+                writer.writerow([_csv_value(value) for value in row])
+            name = handle.name
+        try:
+            source = name.replace("\\", "/").replace("'", "''")  # our own temp path
+            columns = ", ".join(RAW_TABLES[table])
+            self._con.execute(
+                f"copy {table} ({columns}) from '{source}' "  # noqa: S608 - allowlisted table
+                "(format csv, header false, nullstr '\\N')"
+            )
+        finally:
+            os.unlink(name)
         return len(rows)
 
     def write(self, rows: Sequence[tuple]) -> int:
@@ -215,6 +237,19 @@ class DuckDBSink:
 
     def close(self) -> None:
         self._con.close()
+
+
+def _csv_value(value: object) -> object:
+    """One value as DuckDB's CSV reader expects it: \\N for NULL, ISO dates and times."""
+    if value is None:
+        return "\\N"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, datetime):
+        return value.isoformat(sep=" ")
+    if hasattr(value, "isoformat"):  # date
+        return value.isoformat()
+    return value
 
 
 class SnowflakeSink:
