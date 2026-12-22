@@ -48,6 +48,7 @@ USER app
 # reachable from outside.
 ENV ELKOLLEN_WAREHOUSE=duckdb \
     DUCKDB_PATH=/app/data/elkollen.duckdb \
+    ELKOLLEN_FORECAST_CACHE_SECONDS=86400 \
     ELKOLLEN_MCP_HOST=127.0.0.1 \
     ELKOLLEN_MCP_PORT=8001 \
     ELKOLLEN_MCP_URL=http://127.0.0.1:8001/mcp \
