@@ -240,6 +240,7 @@ def create_app(
         ).model_dump(mode="json")
 
     forecast_cache: dict[tuple[str, date], tuple[float, dict]] = {}
+    forecast_cache_seconds = float(os.environ.get("ELKOLLEN_FORECAST_CACHE_SECONDS", "1800"))
 
     @app.get("/forecast")
     async def forecast(area: Area, day: date) -> dict:
@@ -253,7 +254,9 @@ def create_app(
         if published:
             return {"area": area, "day": day.isoformat(), "published": True, "intervals": []}
         cached = forecast_cache.get((area, day))
-        if cached and time.monotonic() - cached[0] < 1800:
+        # Default 30 minutes. The demo image sets it to a day: its data only changes when
+        # the image is rebuilt, so a forecast never needs to be computed twice.
+        if cached and time.monotonic() - cached[0] < forecast_cache_seconds:
             return cached[1]
 
         def compute() -> dict:
